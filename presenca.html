@@ -123,7 +123,7 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
 
   <section class="card" id="formCard">
     <h2>Confirme sua <span>presença</span></h2>
-    <p class="sub">Leva 10 segundos. Assim a gente sabe quantas pessoas esperar 🍖</p>
+    <p class="sub">Leva 10 segundos. Assim a gente sabe quantas pessoas esperar 🍖<br><small>Cada pessoa confirma pelo próprio celular.</small></p>
     <label class="l" for="nome">Seu nome</label>
     <input id="nome" type="text" maxlength="40" placeholder="Nome e sobrenome" autocomplete="name" enterkeyhint="done">
     <label class="l">Sua unidade</label>
@@ -133,8 +133,8 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
 
   <section id="doneBox" class="hidden">
     <div class="ticket" id="ticket"></div>
-    <div class="mine" id="mine"></div>
-    <div class="row2"><button id="another">➕ Confirmar outra pessoa</button><button id="share">📲 Chamar a galera</button></div>
+    <div class="row2"><button id="edit">✏️ Corrigir nome ou unidade</button><button id="share">📲 Chamar a galera</button></div>
+    <button class="full no" id="flip" style="width:100%;margin-top:8px"></button>
   </section>
 
   <section class="card count" id="countCard">
@@ -200,8 +200,8 @@ async function send(vai){
   $('#yes').disabled=$('#no').disabled=true;
   try{
     const r=await store.rpc('presenca_salvar',{p_device:dev,p_nome:nome,p_unidade:unit,p_vai:vai});
-    LS={unit,last:r};try{localStorage.setItem('festa_presenca',JSON.stringify(LS))}catch(e){}
-    showDone(r);if(vai)confetti();loadCount();
+    const was=LS.last;LS={unit,last:r};try{localStorage.setItem('festa_presenca',JSON.stringify(LS))}catch(e){}
+    showDone(r);if(vai&&!(was&&was.vai))confetti();if(was&&was.id===r.id&&(was.nome!==r.nome||was.unidade!==r.unidade))toast('Cadastro corrigido ✅');loadCount();
   }catch(e){console.error(e);toast(/nome/i.test(e.message||'')?e.message:'Não deu para enviar. Confira a internet e tente de novo.')}
   $('#yes').disabled=$('#no').disabled=false;
 }
@@ -219,27 +219,21 @@ function showDone(r){
   $('#formCard').classList.add('hidden');$('#doneBox').classList.remove('hidden');
   const t=$('#ticket');t.className='ticket'+(r.vai?'':' out');t.innerHTML=ticketHTML(r);
   t.style.animation='none';void t.offsetWidth;t.style.animation='';
-  loadMine();window.scrollTo({top:0,behavior:'smooth'});
+  LS.last=r;$('#flip').textContent=r.vai?'Mudei de ideia: não vou mais':'🎉 Mudei de ideia: eu vou!';
+  window.scrollTo({top:0,behavior:'smooth'});
 }
-$('#another').onclick=()=>{$('#doneBox').classList.add('hidden');$('#formCard').classList.remove('hidden');$('#nome').value='';$('#nome').focus()};
+// 1 cadastro por celular: aqui só corrige o próprio
+$('#edit').onclick=()=>{const r=LS.last||{};$('#doneBox').classList.add('hidden');$('#formCard').classList.remove('hidden');
+  $('#nome').value=r.nome||'';unit=r.unidade||unit;renderUnits();$('#nome').focus()};
+$('#flip').onclick=async()=>{const r=LS.last;if(!r)return;$('#flip').disabled=true;
+  try{const n=await store.rpc('presenca_salvar',{p_device:dev,p_nome:r.nome,p_unidade:r.unidade,p_vai:!r.vai});
+    LS.last=n;try{localStorage.setItem('festa_presenca',JSON.stringify(LS))}catch(e){}showDone(n);if(n.vai)confetti();loadCount()}
+  catch(e){toast('Não deu agora. Tente de novo.')}
+  $('#flip').disabled=false};
 $('#share').onclick=async()=>{const url=new URL('presenca.html',location.href).href,text='Bora pra '+(C.EVENTO||'festa')+'? Confirma sua presença aqui 👉 ';
   try{if(navigator.share){await navigator.share({title:C.EVENTO,text,url});return}}catch(e){return}
   try{await navigator.clipboard.writeText(text+url);toast('Link copiado! Cole no grupo 📋')}catch(e){prompt('Copie o link:',url)}};
 
-// quem este celular já confirmou (para mudar ou tirar)
-async function loadMine(){
-  if(!online)return;let rows=[];try{rows=await store.rpc('presenca_minhas',{p_device:dev})||[]}catch(e){}
-  $('#mine').innerHTML=rows.length>1||(rows.length===1&&!$('#doneBox').classList.contains('hidden'))
-    ?'<label class="l" style="margin:4px 0 0">Confirmados por este celular</label>'+rows.map(r=>`<div class="mi"><span class="dot" style="background:${ucol(r.unidade)}"></span><div class="t"><b>${esc(r.nome)}</b><small>${esc(r.unidade)} · ${r.vai?'✅ vai':'❌ não vai'}</small></div><button data-flip="${esc(r.id)}">${r.vai?'Não vou mais':'Agora eu vou'}</button><button data-del="${esc(r.id)}" aria-label="Tirar">✕</button></div>`).join(''):'';
-  $('#mine')._rows=rows;
-}
-$('#mine').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const rows=$('#mine')._rows||[];
-  const r=rows.find(x=>x.id===(b.dataset.flip||b.dataset.del));if(!r)return;b.disabled=true;
-  try{
-    if(b.dataset.flip){const n=await store.rpc('presenca_salvar',{p_device:dev,p_nome:r.nome,p_unidade:r.unidade,p_vai:!r.vai});showDone(n);if(n.vai)confetti()}
-    else{await store.rpc('presenca_apagar',{p_device:dev,p_id:r.id});toast('Tirei '+r.nome.split(' ')[0]+' da lista');loadMine()}
-    loadCount();
-  }catch(err){toast('Não deu agora. Tente de novo.');b.disabled=false}};
 
 /* ---------- contador ao vivo ---------- */
 let shown=0;
@@ -304,8 +298,9 @@ $('#orgBtn').onclick=admOpen;
 if(location.hash==='#lista')admOpen();
 
 /* ---------- começo ---------- */
-if(LS.last&&online)store.rpc('presenca_minhas',{p_device:dev}).then(rows=>{const r=(rows||[]).find(x=>x.id===LS.last.id);if(r)showDone(r)}).catch(()=>{});
-else if(km&&km.name)$('#nome').value=km.name;
+// já confirmou por este celular? mostra o ingresso (o banco é quem manda)
+if(online)store.rpc('presenca_minhas',{p_device:dev}).then(rows=>{const r=(rows||[])[0];if(r){LS.last=r;showDone(r)}}).catch(()=>{});
+if(km&&km.name)$('#nome').value=km.name;
 </script>
 </body>
 </html>
