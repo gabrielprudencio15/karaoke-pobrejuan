@@ -68,7 +68,8 @@ video.show{display:block}
 #lyrics{position:relative;z-index:2;text-align:center;padding:24px;width:100%;max-width:1200px}
 #stage.hasvideo #lyrics{position:absolute;bottom:0;max-width:none;background:linear-gradient(transparent,rgba(0,0,0,.85) 35%)}
 #lyrics .l{font-size:clamp(20px,2.8vw,34px);color:var(--dim);margin:12px 0;font-weight:700;line-height:1.25}
-#lyrics.win .cur{font-size:clamp(30px,5vw,64px);font-weight:800;color:transparent;background:linear-gradient(90deg,var(--acc) var(--p,0%),#fff var(--p,0%));-webkit-background-clip:text;background-clip:text}
+#lyrics.win .cur{font-size:clamp(30px,5vw,64px);font-weight:800;color:#fff}
+#lyrics.win .cur .f{color:transparent;background:linear-gradient(90deg,var(--acc) var(--p,0%),#fff var(--p,0%));-webkit-background-clip:text;background-clip:text;-webkit-box-decoration-break:slice;box-decoration-break:slice}
 #lyrics.win .nx{color:#cbbfb4}
 #lyrics .intro{font-size:clamp(40px,7vw,90px);color:var(--acc);font-weight:800}
 #lyrics.list{align-self:stretch;overflow:auto;padding:90px 24px 120px}
@@ -934,7 +935,7 @@ function renderLyricsStatic(){
 function drawWindow(i){
   const L=lyr.lines;let h='';
   if(i<0)h=`<div class="l intro" id="cd">♪ ♪ ♪</div>`+[0,1].map(k=>L[k]?`<div class="l nx">${txt(L[k])}</div>`:'').join('');
-  else h=`<div class="l pv">${L[i-1]?txt(L[i-1]):'&nbsp;'}</div><div class="l cur" id="curL">${txt(L[i])}</div>`+[1,2].map(k=>L[i+k]?`<div class="l nx">${txt(L[i+k])}</div>`:'').join('');
+  else h=`<div class="l pv">${L[i-1]?txt(L[i-1]):'&nbsp;'}</div><div class="l cur"><span class="f" id="curL">${txt(L[i])}</span></div>`+[1,2].map(k=>L[i+k]?`<div class="l nx">${txt(L[i+k])}</div>`:'').join('');
   box.className='win';box.innerHTML=h;curEl=$('#curL');cdEl=$('#cd');
 }
 $('#syncBtn').onclick=()=>{
@@ -1641,9 +1642,12 @@ if(SP_OK){
     KSP.logout();songs=Object.fromEntries(Object.entries(songs).filter(([,s])=>!s.sp));renderCatalog();publishCatalog();spUI()};
   const spSearch=async()=>{const q=$('#spQ').value.trim(),out=$('#spRes');if(!q)return;out.innerHTML='<div class="it"><small>Buscando…</small></div>';
     try{const r=await KSP.search(q);
-      out.innerHTML=r.length?r.map(t=>{const e=spEntry(t);return `<div class="it"><span class="t" title="${esc(t.name)} · ${esc(e.sp.spArtist)}">🟢 ${esc(songLabel(e))}<small style="display:block;color:var(--dim)">${esc(e.sp.spArtist)} · ${fmt(e.sp.dur)}${e.sp.vocal?' · <b style="color:#ffd23d">🎤 tem voz do cantor</b>':''}</small></span><button data-spp="${esc(t.id)}" title="Tocar para testar">▶</button><button data-spa="${esc(t.id)}">+ catálogo</button></div>`}).join('')
+      out.innerHTML=r.length?r.map((t,i)=>{const e=spEntry(t);return `<div class="it"><span class="t" title="${esc(t.name)} · ${esc(e.sp.spArtist)}">🟢 ${esc(songLabel(e))}<small style="display:block;color:var(--dim)">${esc(e.sp.spArtist)} · ${fmt(e.sp.dur)}${e.sp.vocal?' · <b style="color:#ffd23d">🎤 tem voz do cantor</b>':''} · <b id="tspl${i}">⏳ letra?</b></small></span><button data-spp="${esc(t.id)}" title="Tocar para testar">▶</button><button data-spa="${esc(t.id)}">+ catálogo</button></div>`}).join('')
         :'<div class="it"><small>Nenhuma versão karaokê/instrumental. Tente outro nome.</small></div>';
       out._res=Object.fromEntries(r.map(t=>[t.id,t]));
+      const tok=out._tok=Symbol();
+      r.forEach((t,i)=>{const e=spEntry(t);lrcHas(e.title,e.artist).then(v=>{const el=document.getElementById('tspl'+i);if(!el||out._tok!==tok)return;
+        el.style.color=v?'#5fd08a':v===false?'#f0a582':'';el.textContent=v?'📝 tem letra':v===false?'🎵 sem letra':''})});
     }catch(e){out.innerHTML='<div class="it"><small>Erro: '+esc(e.message)+'</small></div>'}};
   $('#spQ').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();spSearch()}};
   $('#spRes').onclick=async e=>{const out=$('#spRes'),id=e.target.dataset.spa||e.target.dataset.spp;if(!id||!out._res?.[id])return;
@@ -1737,6 +1741,13 @@ function spCelStart(){
   });
   spBus.send('sp-on',{});setInterval(()=>{if(spCelOn())spBus.send('sp-on',{})},15000); // avisa os celulares que a busca está disponível
 }
+const LRCK=new Map();
+function lrcHas(title,artist){const k=(artist||'')+'|'+title;if(LRCK.has(k))return LRCK.get(k);
+  const p=(async()=>{try{const g=async q=>(await fetch('https://lrclib.net/api/search?'+new URLSearchParams(q))).json();
+    let d=await g(artist?{track_name:title,artist_name:artist}:{q:title});
+    if(!d.some(x=>x.syncedLyrics)&&artist)d=await g({q:title+' '+artist});
+    return d.some(x=>x.syncedLyrics)}catch(e){LRCK.delete(k);return null}})();
+  LRCK.set(k,p);return p}
 function spLyricsPrefetch(song){if(localStorage.getItem('kl:'+song.id)==null)spLyrics(song)}
 
 /* loop */

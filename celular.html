@@ -373,6 +373,13 @@ function renderSpBox(){
   $('#spBox').innerHTML='<div class="spcard"><div class="t"><b>Não achou sua música?</b>Busque uma versão karaokê no Spotify'+(q?' por <i>'+esc(q)+'</i>':'')+'.</div><button class="pri" id="spOpen">🟢 Buscar</button></div>';
   $('#spOpen').onclick=()=>{$('#spQ').value=$('#search').value.trim();$('#spList').innerHTML='';$('#spSheet').classList.add('show');if($('#spQ').value)spSearch();else $('#spQ').focus()};
 }
+const LRCK=new Map();
+function lrcHas(title,artist){const k=(artist||'')+'|'+title;if(LRCK.has(k))return LRCK.get(k);
+  const p=(async()=>{try{const g=async q=>(await fetch('https://lrclib.net/api/search?'+new URLSearchParams(q))).json();
+    let d=await g(artist?{track_name:title,artist_name:artist}:{q:title});
+    if(!d.some(x=>x.syncedLyrics)&&artist)d=await g({q:title+' '+artist});
+    return d.some(x=>x.syncedLyrics)}catch(e){LRCK.delete(k);return null}})();
+  LRCK.set(k,p);return p}
 let spItems=[];
 const mmss=d=>Math.floor(d/60)+':'+String(d%60).padStart(2,'0');
 async function spSearch(){
@@ -381,8 +388,12 @@ async function spSearch(){
   const r=await spAsk('sp-search',{q});$('#spGo').disabled=false;
   if(r.error){$('#spList').innerHTML='<p class="dim">'+esc(r.error)+'</p>';return}
   spItems=r.items||[];
-  $('#spList').innerHTML=spItems.length?spItems.map((it,i)=>'<div class="song"><div class="t"><b>'+esc(it.title)+'</b><small>'+esc(it.artist||it.label)+' · '+mmss(it.dur)+(it.inCat?' · já está na lista':'')+'</small></div><button data-i="'+i+'">Escolher</button></div>').join('')
+  $('#spList').innerHTML=spItems.length?spItems.map((it,i)=>'<div class="song"><div class="t"><b>'+esc(it.title)+'</b><small>'+esc(it.artist||it.label)+' · '+mmss(it.dur)+(it.inCat?' · já está na lista':'')+'</small><span class="lt n" id="spl'+i+'" style="margin:3px 0 0">⏳ vendo se tem letra…</span></div><button data-i="'+i+'">Escolher</button></div>').join('')
     :'<p class="dim">Nenhuma versão karaokê encontrada. Tente só o nome da música, ou música + artista.</p>';
+  const mine=spItems;
+  mine.forEach((it,i)=>lrcHas(it.title,it.artist).then(v=>{const el=document.getElementById('spl'+i);if(!el||spItems!==mine)return;
+    if(v==null){el.remove();return}
+    el.className='lt '+(v?'y':'n');el.textContent=v?'📝 tem letra':'🎵 sem letra (só a música)'}));
 }
 $('#spGo').onclick=spSearch;
 $('#spQ').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();spSearch()}});
