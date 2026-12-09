@@ -40,7 +40,7 @@ body{margin:0;background:#e9e4dc;font-family:Montserrat,system-ui,sans-serif;col
 </head>
 <body>
 <div class="bar">
-  <select id="pg"><option value="oscar">🏆 Oscar (indicar, votar, mandar foto)</option><option value="celular">🎤 Karaokê (entrar na fila)</option></select>
+  <select id="pg"><option value="oscar">🏆 Oscar (indicar, votar, mandar foto)</option><option value="celular">🎤 Karaokê (entrar na fila)</option><option value="presenca">🎟️ Confirmar presença na festa</option></select>
   <button class="pri" onclick="print()">🖨️ Imprimir</button>
   <span style="font-size:13px;color:#a39588">Dica: no Chrome, marque "Gráficos de plano de fundo" para sair o fundo preto.</span>
 </div>
@@ -61,7 +61,9 @@ const PG={
   oscar:{k:(C.MARCA||'').toUpperCase()+' APRESENTA',t:'OSCAR',s:((C.OSCAR&&C.OSCAR.TITULO)||'OSCAR POBRE JUAN 2026').replace(/^OSCAR\s*/i,''),link:base+'oscar.html',
     steps:[['1','Aponte a câmera do celular para o QR Code'],['2','Indique os colegas e depois vote nos finalistas'],['3','Mande fotos da festa para o tapete vermelho 📸']]},
   celular:{k:'KARAOKÊ DAS UNIDADES',t:'KARAOKÊ',s:C.MARCA||'',link:base,
-    steps:[['1','Aponte a câmera do celular para o QR Code'],['2','Escolha sua música e entre na fila'],['3','Vote nas apresentações e acompanhe o placar 🎤']]}
+    steps:[['1','Aponte a câmera do celular para o QR Code'],['2','Escolha sua música e entre na fila'],['3','Vote nas apresentações e acompanhe o placar 🎤']]},
+  presenca:{k:'VOCÊ ESTÁ CONVIDADO',t:'CONFIRME',s:'SUA PRESENÇA',link:base+'presenca.html',
+    steps:[['1','Aponte a câmera do celular para o QR Code'],['2','Digite seu nome e escolha sua unidade'],['3','Toque em "Eu vou!" 🎉']]}
 };
 function render(){
   const p=PG[$('#pg').value];
