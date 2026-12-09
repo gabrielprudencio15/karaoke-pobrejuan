@@ -1,0 +1,18 @@
+# Dá um "oi" no Supabase a cada 3 dias para o plano grátis não pausar o projeto.
+# A chave abaixo é a publishable (pública, a mesma que está no site), nunca a secret.
+name: Manter Supabase acordado
+on:
+  schedule:
+    - cron: '17 12 */3 * *'
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Oi, Supabase
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" \
+            "https://dmqxuzruxnyaezkmmdpt.supabase.co/rest/v1/oscar_config?select=fase" \
+            -H "apikey: sb_publishable_Gb5Hz3S8QjoQkDGLcHji8g_g4i9gH0u")
+          echo "Supabase respondeu $code"
+          test "$code" = "200"

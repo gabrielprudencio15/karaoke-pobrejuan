@@ -6,3 +6,6 @@
 !js/*.js
 !img/
 !img/*.svg
+!.github/
+!.github/workflows/
+!.github/workflows/*.yml
