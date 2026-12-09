@@ -99,6 +99,14 @@ nav button.on{color:var(--acc);font-weight:800}
 .spcard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:14px 0;display:flex;gap:12px;align-items:center}
 .spcard .t{flex:1;font-size:14px;color:var(--dim)}.spcard b{display:block;font-size:15px;color:var(--txt)}
 .sptag{font-size:11px;font-weight:800;color:#1ed760;margin-left:6px}
+.lt{display:inline-block;font-size:11px;font-weight:800;padding:1px 7px;border-radius:99px;margin-left:6px;vertical-align:1px}
+.lt.y{background:rgba(46,160,90,.18);color:#5fd08a}
+.lt.n{background:rgba(255,255,255,.08);color:#a39588}
+.lt.s{background:rgba(30,215,96,.12);color:#1ed760}
+#shLyr{font-size:13px;font-weight:700;margin:2px 0 6px;padding:7px 10px;border-radius:10px}
+#shLyr.y{background:rgba(46,160,90,.15);color:#5fd08a}
+#shLyr.n{background:rgba(214,126,89,.15);color:#f0a582}
+#shLyr.s{background:rgba(30,215,96,.1);color:#1ed760}
 
 /* janelas de aviso/confirmação (no lugar do alert/confirm do Windows) */
 .kdlg{position:fixed;inset:0;z-index:200;background:rgba(6,4,3,.78);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;animation:kfade .15s ease}
@@ -160,6 +168,7 @@ nav button.on{color:var(--acc);font-weight:800}
 <div id="sheet" class="ov"><div class="sheet">
   <small>Você vai cantar</small>
   <div style="font-size:20px;font-weight:800;margin:4px 0 2px" id="shTitle"></div>
+  <div id="shLyr"></div>
   <div class="seg" id="shMode">
     <button data-m="solo" class="sel">🎤 Solo</button><button data-m="dueto">👯 Dueto</button>
   </div>
@@ -290,7 +299,7 @@ function render(){$('#pauseBar').classList.toggle('on',PAUSED);renderOsc();rende
 function renderSongs(){
   const q=slug($('#search').value);
   const list=[...CAT].sort((a,b)=>((a.artist||'')+a.title).localeCompare((b.artist||'')+b.title,'pt')).filter(s=>!q||slug((s.artist||'')+' '+s.title).includes(q));
-  $('#songs').innerHTML=list.length?list.slice(0,300).map(s=>`<div class="song"><div class="t"><b>${esc(s.title)}</b><small>${esc(s.artist||'')}${s.has_lyrics?' · 📝 com letra':''}${String(s.id).startsWith('sp-')?'<span class="sptag">● Spotify</span>':''}</small></div><button data-id="${esc(s.id)}">Cantar</button></div>`).join('')
+  $('#songs').innerHTML=list.length?list.slice(0,300).map(s=>`<div class="song"><div class="t"><b>${esc(s.title)}</b><small>${esc(s.artist||'')}${lyrTag(s)}${String(s.id).startsWith('sp-')?'<span class="sptag">● Spotify</span>':''}</small></div><button data-id="${esc(s.id)}">Cantar</button></div>`).join('')
     :`<p class="dim">${CAT.length?'Nada encontrado.':'O catálogo ainda não foi carregado no telão.'}</p>`;
   renderSpBox();
 }
@@ -319,7 +328,11 @@ function renderPlacar(){
 
 /* ---------- entrar na fila ---------- */
 let shSong=null,shMode='solo',shPUnit=null;
+function lyrKind(s){const c=CAT.find(x=>x.id===s.id)||s;return c.has_lyrics?'y':String(s.id).startsWith('sp-')?'s':'n'}
+function lyrTag(s){return {y:'<span class="lt y">📝 com letra</span>',n:'<span class="lt n">🎵 sem letra</span>',s:'<span class="lt s">🔎 letra buscada na hora</span>'}[lyrKind(s)]}
 function openSheet(s){
+  const lk=lyrKind(s),ly=$('#shLyr');ly.className=lk;
+  ly.textContent={y:'📝 Tem letra no telão: é só acompanhar na TV.',n:'🎵 Essa não tem letra no telão: só a música. Bom se você sabe de cor!',s:'🔎 A letra é buscada na internet na hora. Pode não achar.'}[lk];
   shSong=s;shMode='solo';shPUnit=me.unit;$('#shTitle').textContent=(s.artist?s.artist+' - ':'')+s.title;$('#shPName').value='';
   setMode('solo');unitButtons($('#shPUnits'),shPUnit,u=>shPUnit=u);$('#sheet').classList.add('show');
 }
