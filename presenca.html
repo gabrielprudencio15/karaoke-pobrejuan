@@ -16,6 +16,7 @@ html{color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--txt);font-family:Montserrat,system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
 .hidden{display:none!important}
+.closed{text-align:center}.closed .lock{font-size:46px;line-height:1;margin-bottom:6px}
 /* fundo: luzes de festa desfocadas subindo devagar */
 .bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;background:radial-gradient(900px 520px at 85% -8%,#3b2418,transparent 70%),radial-gradient(700px 500px at -10% 110%,#2a1d10,transparent 70%)}
 .bg i{position:absolute;bottom:-60px;border-radius:50%;filter:blur(2px);opacity:0;animation:up linear infinite}
@@ -121,6 +122,13 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
     <div class="feats"><span class="chip">🎤 Karaokê das Unidades</span><span class="chip">🏆 Oscar Pobre Juan</span><span class="chip">🎁 Sorteios</span></div>
   </section>
 
+  <section class="card closed hidden" id="closedCard">
+    <div class="lock">🔒</div>
+    <h2>Confirmações <span>encerradas</span></h2>
+    <p class="sub">A lista de presença da festa já fechou. Obrigado a todo mundo que confirmou! 💛</p>
+    <p class="sub" style="margin:0">Ficou de fora ou precisa mudar algo? Fale com a organização da sua unidade.</p>
+  </section>
+
   <section class="card" id="formCard">
     <h2>Confirme sua <span>presença</span></h2>
     <p class="sub">Leva 10 segundos. Assim a gente sabe quantas pessoas esperar 🍖<br><small>Cada pessoa confirma pelo próprio celular.</small></p>
@@ -165,6 +173,7 @@ const C=window.KARAOKE_CONFIG,store=window.KStore,dev=store.deviceId(),UNITS=C.U
 const ucol=id=>(UNITS.find(u=>u.id===id)||{}).cor||'#888';
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3400)}
 const online=store.mode==='supabase';
+const ABERTA=C.PRESENCA_ABERTA!==false; // false em js/karaoke-store.js = confirmação encerrada
 
 /* ---------- convite: logo, data e contagem ---------- */
 $('#logo').src=C.LOGO_URL||'img/logo.svg';
@@ -176,7 +185,9 @@ $('#wd').textContent=SEM[FD.getDay()]+', '+FD.getDate()+' de '+['janeiro','fever
 function cdown(){const a=new Date();a.setHours(12,0,0,0);const d=Math.round((FD-a)/864e5);
   $('#cd').textContent=d>1?'Faltam '+d+' dias ⏳':d===1?'É amanhã! 🔥':d===0?'É HOJE! 🎉':'Foi demais! Obrigado 💛'}
 cdown();if(C.FESTA_LOCAL){const s=document.createElement('span');s.textContent='📍 '+C.FESTA_LOCAL;$('.date .r').appendChild(s)}
-document.title='Confirme sua presença · '+(C.EVENTO||'Festa');
+document.title=(ABERTA?'Confirme sua presença · ':'Presença encerrada · ')+(C.EVENTO||'Festa');
+if(!ABERTA){$('#formCard').classList.add('hidden');$('#closedCard').classList.remove('hidden');
+  for(const id of ['#edit','#share','#flip'])$(id).classList.add('hidden')}
 
 // luzes do fundo
 (function(){const cols=['#d9b46a','#d67e59','#6fa3cf','#f3d58c'];let h='';
@@ -193,6 +204,7 @@ $('#units').onclick=e=>{const b=e.target.closest('button');if(!b)return;unit=b.d
 renderUnits();
 
 async function send(vai){
+  if(!ABERTA){toast('As confirmações já encerraram.');return}
   const nome=$('#nome').value.trim().replace(/\s+/g,' ');
   if(nome.length<2){toast('Digite seu nome 😉');$('#nome').focus();return}
   if(!unit){toast('Escolha sua unidade');return}
@@ -213,10 +225,10 @@ function ticketHTML(r){
   return r.vai
     ?`<div class="top"><div class="ok">🎟️</div><h2>Tá confirmado, <span>${first}!</span></h2><p class="sub" style="margin:4px 0 0">Te esperamos para cantar, votar no Oscar e concorrer aos brindes.</p></div>
       <div class="cut"></div><div class="bot"><div><small>Convidado</small><b>${esc(r.nome)}</b><small style="margin-top:8px">Quando</small><b style="font-size:16px">${esc($('#wd').textContent)}</b></div><div class="u" style="background:${ucol(r.unidade)}">${esc(r.unidade)}</div></div>`
-    :`<div class="top"><div class="ok">💛</div><h2>Que pena, <span>${first}</span></h2><p class="sub" style="margin:4px 0 0">Anotado. Se mudar de ideia, é só confirmar de novo aqui.</p></div>`;
+    :`<div class="top"><div class="ok">💛</div><h2>Que pena, <span>${first}</span></h2><p class="sub" style="margin:4px 0 0">${ABERTA?'Anotado. Se mudar de ideia, é só confirmar de novo aqui.':'Anotado. As confirmações já encerraram; se mudou de ideia, fale com a organização.'}</p></div>`;
 }
 function showDone(r){
-  $('#formCard').classList.add('hidden');$('#doneBox').classList.remove('hidden');
+  $('#formCard').classList.add('hidden');$('#closedCard').classList.add('hidden');$('#doneBox').classList.remove('hidden');
   const t=$('#ticket');t.className='ticket'+(r.vai?'':' out');t.innerHTML=ticketHTML(r);
   t.style.animation='none';void t.offsetWidth;t.style.animation='';
   LS.last=r;$('#flip').textContent=r.vai?'Mudei de ideia: não vou mais':'🎉 Mudei de ideia: eu vou!';
@@ -225,7 +237,7 @@ function showDone(r){
 // 1 cadastro por celular: aqui só corrige o próprio
 $('#edit').onclick=()=>{const r=LS.last||{};$('#doneBox').classList.add('hidden');$('#formCard').classList.remove('hidden');
   $('#nome').value=r.nome||'';unit=r.unidade||unit;renderUnits();$('#nome').focus()};
-$('#flip').onclick=async()=>{const r=LS.last;if(!r)return;$('#flip').disabled=true;
+$('#flip').onclick=async()=>{const r=LS.last;if(!r||!ABERTA)return;$('#flip').disabled=true;
   try{const n=await store.rpc('presenca_salvar',{p_device:dev,p_nome:r.nome,p_unidade:r.unidade,p_vai:!r.vai});
     LS.last=n;try{localStorage.setItem('festa_presenca',JSON.stringify(LS))}catch(e){}showDone(n);if(n.vai)confetti();loadCount()}
   catch(e){toast('Não deu agora. Tente de novo.')}

@@ -10,6 +10,7 @@ window.KARAOKE_CONFIG = {
   EVENTO: 'Festa de Fim de Ano 2026',
   MARCA: 'Pobre Juan',
   FESTA_DATA: '2026-12-20',     // dia da festa (página de presença: presenca.html)
+  PRESENCA_ABERTA: false,       // false = confirmação de presença encerrada (a página mostra aviso)
   FESTA_LOCAL: '',              // opcional: local/horário que aparece no convite (ex.: 'Pobre Juan PCG · 19h')
   LOGO_URL: 'img/logo.svg',     // logo branco do site oficial (pasta img). Vazio = nome em texto
   UNIDADES: [                   // cores da marca: cobre, dourado e um azul claro derivado do azul-marinho
