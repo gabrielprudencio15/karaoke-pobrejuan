@@ -333,6 +333,8 @@ footer #time{font-variant-numeric:tabular-nums;font-size:13px;color:var(--dim);w
   <label class="sl">Reverb <input id="reverb" type="range" min="0" max="100"><span id="reverbV"></span></label>
   <small id="micHint"></small>
   <button id="calBtn" class="full" style="margin-top:8px">🎯 Calibrar a nota (ao vivo)</button>
+  <label class="chk" style="margin-top:8px"><input type="checkbox" id="randScore"> 🎲 Mic não está dando nota? Sortear a nota da máquina (60 a 100)</label>
+  <small>Plano B: a nota da máquina vira um sorteio, quase sempre entre 75 e 90; 100 é raríssimo. O público e os aplausos continuam valendo.</small>
 
   <h2>Gravação</h2>
   <button id="recBtn" class="full">⏺ Gravar</button>
@@ -1111,6 +1113,12 @@ $('#calLeak').onclick=()=>{
   mics.forEach(m=>{if(m){m.leak=[];m.leakUntil=performance.now()+6000}});
   setTimeout(()=>{saveFloors();toast('Vazamento medido ✅')},6200);
 };
+// nota sorteada 60–100: quase sempre 70–94 (centro ~82), às vezes 60–69, raro 95–99 e 100 raríssimo (1%)
+function randScore(){const r=Math.random();
+  if(r<0.01)return 100;
+  if(r<0.06)return 95+Math.floor(Math.random()*5);
+  if(r<0.14)return 60+Math.floor(Math.random()*10);
+  return 70+Math.round(24*(Math.random()+Math.random()+Math.random())/3)}
 function combine(m,p,a){const W=C.PESOS;let tot=0,w=0;[[m,W.maquina],[p,W.publico],[a,W.aplausos]].forEach(([v,k])=>{if(v!=null&&k>0){tot+=v*k;w+=k}});
   if(w)return Math.round(tot/w);
   // microfone não deu nota: usa o que tiver (público, depois aplausos) para a pessoa não ficar sem pontos
@@ -1186,6 +1194,7 @@ async function finishPerformance(){
   let mA=null;
   if(e.mode!=='solo'&&valid.length===2){mA={...valid[0],score:Math.round((valid[0].score+valid[1].score)/2)}}
   else mA=valid.sort((a,b)=>b.score-a.score)[0]||null;
+  if(S.randScore)mA={score:randScore(),sorteio:true}; // plano B: mic com problema
   const ps=people(e);
 
   /* 1) nota da máquina */
@@ -1396,6 +1405,8 @@ document.addEventListener('keydown',e=>{
 let singStart=0,limitHit=false,fading=false;
 $('#limitSel').value=String(S.limit??180);
 $('#limitSel').onchange=()=>{S.limit=+$('#limitSel').value;save()};
+$('#randScore').checked=!!S.randScore;
+$('#randScore').onchange=()=>{S.randScore=$('#randScore').checked;save();toast(S.randScore?'🎲 Nota da máquina sorteada (60 a 100) ligada':'🎤 Nota pelo microfone de novo')};
 $('#autoIntro').checked=!!S.autoIntro;
 $('#autoIntro').onchange=()=>{S.autoIntro=$('#autoIntro').checked;save()};
 function introEnd(){if(!lyr.synced||!lyr.lines.length)return 0;const f=lyr.lines.find(l=>l.text&&l.t!=null);return f?f.t-offset-3:0}
