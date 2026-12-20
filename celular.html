@@ -462,7 +462,8 @@ function alertUser(msg){
   }
 }
 $('#notifBtn').onclick=async()=>{
-  if(!('Notification' in window)){toast('Este celular não suporta avisos. Deixe esta página aberta que ela vibra 😉');return}
+  const iOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(!('Notification' in window)){toast(iOS?'No iPhone o aviso é aqui na página: deixe ela aberta e a tela acesa, tire do silencioso que toca um som quando chegar sua vez 🎤':'Este celular não suporta avisos. Deixe esta página aberta que ela vibra 😉');return}
   const p=await Notification.requestPermission();toast(p==='granted'?'Avisos ativados ✅':'Sem permissão. A página ainda vibra quando chegar sua vez.');
 };
 
