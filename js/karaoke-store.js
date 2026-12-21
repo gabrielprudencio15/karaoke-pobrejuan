@@ -7,6 +7,7 @@
    rode o supabase.sql no projeto e publique os arquivos.
    ===================================================================== */
 window.KARAOKE_CONFIG = {
+  BLOQUEADO: true,              // true = site fechado até o próximo karaokê: TODAS as páginas mostram obrigado.html. false = libera
   EVENTO: 'Festa de Fim de Ano 2026',
   MARCA: 'Pobre Juan',
   FESTA_DATA: '2026-12-20',     // dia da festa (página de presença: presenca.html)
@@ -58,6 +59,13 @@ window.KARAOKE_CONFIG = {
     FOTO_MAX_PX: 1600           // as fotos do tapete vermelho são reduzidas no celular antes de enviar
   },
 };
+
+// site bloqueado: para de carregar a página na hora e manda para a tela de obrigado
+if (window.KARAOKE_CONFIG.BLOQUEADO) {
+  try { window.stop(); } catch (e) {}
+  location.replace(new URL('obrigado.html', location.href).href);
+  throw new Error('Site bloqueado até o próximo karaokê (BLOQUEADO em js/karaoke-store.js)');
+}
 
 (function () {
   const C = window.KARAOKE_CONFIG;

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0908">
+<title>Obrigado! · Pobre Juan</title>
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
+<!-- página que aparece no lugar de TODAS as outras enquanto o site está bloqueado (BLOQUEADO em js/karaoke-store.js) -->
+<style>
+:root{--bg:#0b0908;--txt:#f6f1ec;--dim:#a39588;--acc:#d67e59;--gold:#d9b46a;--line:#352b25}
+html{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:Montserrat,system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
+.bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;background:radial-gradient(900px 520px at 85% -8%,#3b2418,transparent 70%),radial-gradient(700px 500px at -10% 110%,#2a1d10,transparent 70%)}
+.bg i{position:absolute;bottom:-60px;border-radius:50%;filter:blur(2px);opacity:0;animation:up linear infinite}
+@keyframes up{0%{transform:translateY(0) scale(.6);opacity:0}12%{opacity:.55}80%{opacity:.35}100%{transform:translateY(-115vh) scale(1.1);opacity:0}}
+@media (prefers-reduced-motion:reduce){.bg i{display:none}}
+canvas{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+.wrap{position:relative;z-index:2;max-width:560px;margin:0 auto;padding:28px 18px calc(40px + env(safe-area-inset-bottom));min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.logo{height:54px;margin-bottom:26px}
+.kick{font-size:12px;font-weight:800;letter-spacing:.32em;color:var(--gold);text-transform:uppercase}
+h1{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;font-size:clamp(64px,19vw,104px);line-height:.86;letter-spacing:1px;margin:12px 0 0}
+h1 span{display:block;background:linear-gradient(100deg,#f3d58c,#d9b46a 40%,#d67e59);-webkit-background-clip:text;background-clip:text;color:transparent}
+.card{margin-top:28px;background:linear-gradient(180deg,rgba(32,26,23,.92),rgba(22,18,16,.92));border:1px solid var(--line);border-radius:22px;padding:22px 20px;box-shadow:0 20px 50px rgba(0,0,0,.35);backdrop-filter:blur(6px)}
+.card p{margin:0 0 12px;line-height:1.55;color:#e8dccf;font-size:15.5px}
+.card p:last-child{margin:0}
+.card b{color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:18px}
+.chip{border:1px solid #4a3a2c;background:rgba(32,26,23,.7);border-radius:99px;padding:7px 13px;font-size:12px;font-weight:700;color:#e8dccf}
+.y27{margin-top:30px;font-family:"Bebas Neue",Impact,sans-serif;font-size:clamp(34px,10vw,52px);letter-spacing:1px;line-height:1}
+.y27 em{font-style:normal;color:var(--gold)}
+.foot{margin-top:26px;font-size:12px;color:var(--dim);letter-spacing:.06em}
+</style>
+</head>
+<body>
+<div class="bg" id="bg"></div>
+<canvas id="fx"></canvas>
+<div class="wrap">
+  <img class="logo" src="img/logo.svg" alt="Pobre Juan">
+  <div class="kick">Festa de Fim de Ano 2026</div>
+  <h1>Obrigado,<span>família!</span></h1>
+  <div class="card">
+    <p>A festa acabou, mas a lembrança fica! 💛 Obrigado a <b>cada um de vocês</b> que cantou, votou, torceu pela sua unidade e fez a noite acontecer.</p>
+    <p>O <b>Karaokê das Unidades</b> e o <b>Oscar Pobre Juan</b> estão encerrados por enquanto. Quando chegar a hora, a gente abre de novo por aqui.</p>
+  </div>
+  <div class="chips"><span class="chip">🎤 Karaokê das Unidades</span><span class="chip">🏆 Oscar Pobre Juan</span><span class="chip">🎁 Sorteios</span></div>
+  <div class="y27">🎄 Boas festas e que venha <em>2027!</em> 🥂</div>
+  <div class="foot">Pobre Juan · PCG · POA · CBNC</div>
+</div>
+<script>
+// luzes do fundo
+(function(){const cols=['#d9b46a','#d67e59','#6fa3cf','#f3d58c'];let h='';
+  for(let i=0;i<16;i++){const s=8+Math.random()*26;h+=`<i style="left:${Math.random()*100}%;width:${s}px;height:${s}px;background:${cols[i%4]};animation-duration:${14+Math.random()*16}s;animation-delay:-${Math.random()*20}s"></i>`}
+  document.getElementById('bg').innerHTML=h})();
+// fogos de artifício discretos
+(function(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const c=document.getElementById('fx'),x=c.getContext('2d'),cols=['#f3d58c','#d9b46a','#d67e59','#6fa3cf','#ffffff'];let W,H,P=[],dpr=devicePixelRatio||1;
+  const size=()=>{W=c.width=innerWidth*dpr;H=c.height=innerHeight*dpr};size();addEventListener('resize',size);
+  function boom(){const cx=W*(.15+Math.random()*.7),cy=H*(.1+Math.random()*.35),col=cols[Math.random()*cols.length|0],n=46;
+    for(let i=0;i<n;i++){const a=i/n*Math.PI*2,v=(1.5+Math.random()*2.2)*dpr;P.push({x:cx,y:cy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,c:col})}}
+  let last=0;
+  (function f(t){x.clearRect(0,0,W,H);if(t-last>1400){last=t;boom()}
+    P=P.filter(p=>p.l>0);for(const p of P){p.vy+=.03*dpr;p.vx*=.985;p.vy*=.985;p.x+=p.vx;p.y+=p.vy;p.l-=.011;
+      x.globalAlpha=Math.max(0,p.l);x.fillStyle=p.c;x.beginPath();x.arc(p.x,p.y,1.8*dpr,0,7);x.fill()}
+    x.globalAlpha=1;requestAnimationFrame(f)})(0);
+})();
+</script>
+</body>
+</html>
