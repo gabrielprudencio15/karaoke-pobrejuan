@@ -1,11 +1,13 @@
-# publica só os arquivos do site (páginas na raiz + js/ + img/)
+# publica só o site (pasta docs/: páginas + js/ + img/) e a tarefa automática do GitHub
+# musicas/, sql/ e LEIA-ME.md ficam só no notebook
 *
 !.gitignore
-!*.html
-!js/
-!js/*.js
-!img/
-!img/*.svg
+!docs/
+!docs/*.html
+!docs/js/
+!docs/js/*.js
+!docs/img/
+!docs/img/*.svg
 !.github/
 !.github/workflows/
 !.github/workflows/*.yml
