@@ -136,6 +136,7 @@
       p.addListener('player_state_changed', s => {
         if (!s) return;
         const cur = s.track_window?.current_track;
+        if (KSP.stale(cur)) return; // aviso atrasado da faixa anterior: ignora
         Object.assign(KSP.st, { paused: s.paused, pos: s.position / 1000, ts: performance.now(), dur: (s.duration || cur?.duration_ms || 0) / 1000, uri: cur?.uri || '' });
         onState && onState(KSP.st, s);
       });
@@ -147,9 +148,12 @@
       });
       KSP.deviceId = id; return id;
     },
+    // nos primeiros 8 s depois de mandar tocar uma faixa, ignora estados de outra faixa (o SDK ainda manda os da anterior)
+    stale(cur) { const w = KSP._want; if (!w || performance.now() - (KSP._wantT || 0) > 8000) return false; return !cur || (cur.uri !== w && cur.linked_from?.uri !== w) },
     activate() { try { KSP.player?.activateElement?.() } catch (e) {} },
     pos() { const s = KSP.st; return s.paused ? s.pos : Math.min(s.dur || 1e9, s.pos + (performance.now() - s.ts) / 1000) },
     async playUri(uri, posSec = 0) {
+      KSP._want = uri; KSP._wantT = performance.now();
       Object.assign(KSP.st, { uri, pos: posSec, ts: performance.now(), paused: false });
       await KSP.api('/me/player/play?device_id=' + KSP.deviceId, { method: 'PUT', body: JSON.stringify({ uris: [uri], position_ms: Math.round(posSec * 1000) }) });
     },
@@ -157,7 +161,7 @@
     resume() { KSP.st.ts = performance.now(); KSP.st.paused = false; return KSP.player?.resume() },
     seek(sec) { KSP.st.pos = Math.max(0, sec); KSP.st.ts = performance.now(); return KSP.player?.seek(Math.round(KSP.st.pos * 1000)) },
     setVolume(v) { return KSP.player?.setVolume(Math.max(0, Math.min(1, v))) },
-    async sync() { const s = await KSP.player?.getCurrentState(); if (s) Object.assign(KSP.st, { paused: s.paused, pos: s.position / 1000, ts: performance.now(), dur: s.duration / 1000 }) }
+    async sync() { const s = await KSP.player?.getCurrentState(); if (s && !KSP.stale(s.track_window?.current_track)) Object.assign(KSP.st, { paused: s.paused, pos: s.position / 1000, ts: performance.now(), dur: s.duration / 1000 }) }
   };
   window.KSP = KSP;
 })();

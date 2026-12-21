@@ -467,6 +467,7 @@ catch(e){setInterval(()=>{if(!document.hidden)return;const fs=[...bgTick];bgTick
 /* "media" = o player atual, com a mesma cara do <video>: arquivo local (o próprio <video>) ou Spotify (spOn) */
 const SP_OK=!!(window.KSP&&location.protocol!=='file:');
 let spOn=false,spStarted='',spPend=0,spEnded='',spFading=null;const mH={};
+let singT0=0; // quando a música atual começou: nos primeiros segundos nada encerra sozinho
 const media={
   get src(){return spOn?(curSong?.sp?.uri||''):mediaEl.src},set src(v){mediaEl.src=v},
   get paused(){return spOn?KSP.st.paused:mediaEl.paused},
@@ -856,6 +857,7 @@ async function loadSongFor(song){
   if(spOn&&spStarted)KSP.pause();
   if(mediaEl.src){mediaEl.pause();URL.revokeObjectURL(mediaEl.src)}
   curSong=song;spOn=!!song.sp;
+  spLastPos=0;singT0=performance.now();
   if(spOn){mediaEl.removeAttribute('src');mediaEl.load();spStarted='';spPend=0;spEnded='';Object.assign(KSP.st,{paused:true,pos:0,ts:performance.now(),dur:song.sp.dur,uri:song.sp.uri});setTimeout(()=>mH.loadedmetadata&&mH.loadedmetadata())}
   else media.src=URL.createObjectURL(song.file);
   $('#title').textContent=(spOn?'🟢 ':'')+songLabel(song);
@@ -874,7 +876,7 @@ async function previewSong(id){
   await loadSongFor(songs[id]);renderSingerBar(null);setView('sing');play();
 }
 media.onloadedmetadata=()=>{const v=media.videoWidth>0;media.classList.toggle('show',v);$('#stage').classList.toggle('hasvideo',v);$('#seek').max=media.duration||1};
-media.onended=()=>{if(syncing)return;if(busy)finishPerformance();};
+media.onended=()=>{if(syncing)return;if(performance.now()-singT0<6000)return;if(busy)finishPerformance();};
 media.onplay=()=>$('#playBtn').textContent='⏸';
 media.onpause=()=>$('#playBtn').textContent='▶';
 function play(){if(!media.src)return;if(document.body.dataset.view==='lobby')setView('sing');ensureCtx();media.play().catch(()=>{})}
@@ -1417,7 +1419,7 @@ function unfade(){fading=false;if(fadeGain){fadeGain.gain.cancelScheduledValues(
 // Spotify não passa pelo Web Audio: o fade é pelo volume do player (4 s)
 function spFadeOut(){if(spFading||!KSP.player)return;const v0=+$('#music').value/100,t0=performance.now();
   spFading=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/4000);KSP.setVolume(v0*(1-k))},200)}
-function startLimit(){singStart=media.currentTime;limitHit=false;unfade()}
+function startLimit(){singStart=media.currentTime;singT0=performance.now();limitHit=false;unfade()}
 function tickLimit(){
   const el=$('#tLeft'),lim=+(S.limit??180);
   $('#introBtn').style.display=(media.src&&!phaseOpen&&!syncing&&document.body.dataset.view!=='lobby'&&introEnd()>media.currentTime+2)?'':'none';
@@ -1426,7 +1428,7 @@ function tickLimit(){
   if(left<=20){el.textContent='⏱ '+Math.max(0,Math.ceil(left))+'s';el.classList.add('show')}else el.classList.remove('show');
   if(left<=4&&!fading&&!media.paused&&(fadeGain||spOn)){fading=true;if(spOn)spFadeOut();else fadeGain.gain.setTargetAtTime(0,ctx.currentTime,1.1)}
   else if(left>4&&fading)unfade();
-  if(left<=0){limitHit=true;el.classList.remove('show');finishPerformance().finally(unfade)}
+  if(left<=0&&performance.now()-singT0>6000){limitHit=true;el.classList.remove('show');finishPerformance().finally(unfade)}
 }
 $('#offBtn').textContent=store.forcedOffline?'📶 Internet voltou? Voltar para online':'📴 Internet caiu? Modo sem internet';
 $('#offBtn').onclick=async()=>{
@@ -1592,7 +1594,8 @@ async function spPlay(){
 }
 function spPause(){if(spStarted)KSP.pause();else KSP.st.paused=true;mH.pause&&mH.pause()}
 function spSeek(v){v=Math.max(0,v);if(spStarted&&spStarted===curSong?.sp?.uri)KSP.seek(v);else{spPend=v;Object.assign(KSP.st,{pos:v,ts:performance.now()})}}
-function spFinished(){if(spEnded===spStarted)return;spEnded=spStarted;KSP.st.pos=KSP.st.dur;KSP.st.paused=true;mH.pause&&mH.pause();mH.ended&&mH.ended()}
+function spFinished(){if(spEnded===spStarted)return;if(performance.now()-singT0<6000)return; // começo da faixa: é aviso atrasado da anterior
+  spEnded=spStarted;KSP.st.pos=KSP.st.dur;KSP.st.paused=true;mH.pause&&mH.pause();mH.ended&&mH.ended()}
 let spLastPos=0,spSyncT=0,spDiagOn=false;
 function spState(st){
   if(!spOn||!spStarted)return;
@@ -1603,7 +1606,7 @@ function spState(st){
 function spTick(){
   if(!spOn||!spStarted||KSP.st.paused)return;
   const p=KSP.pos();spLastPos=p;
-  if(KSP.st.dur&&p>=KSP.st.dur-0.3){KSP.pause();spFinished();return}
+  if(KSP.st.dur&&p>=KSP.st.dur-0.3&&performance.now()-singT0>6000){KSP.pause();spFinished();return}
   const now=performance.now();if(now-spSyncT>2000){spSyncT=now;KSP.sync().catch(()=>{})} // reancora a posição a cada 2 s
 }
 // letra: lrclib pelo título/artista original, escolhendo a sincronizada de duração mais parecida
