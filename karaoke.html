@@ -1604,10 +1604,12 @@ function spState(st){
   (st.paused?mH.pause:mH.play)?.();
 }
 function spTick(){
-  if(!spOn||!spStarted||KSP.st.paused)return;
+  if(!spOn||!spStarted)return;
+  // pergunta ao Spotify a posição real a cada 1 s, MESMO se achar que está pausado (às vezes o aviso de 'tocando' não chega e a letra congelava)
+  const now=performance.now();if(now-spSyncT>1000){spSyncT=now;const was=KSP.st.paused;KSP.sync().then(()=>{if(was&&!KSP.st.paused)mH.play&&mH.play()}).catch(()=>{})}
+  if(KSP.st.paused)return;
   const p=KSP.pos();spLastPos=p;
   if(KSP.st.dur&&p>=KSP.st.dur-0.3&&performance.now()-singT0>6000){KSP.pause();spFinished();return}
-  const now=performance.now();if(now-spSyncT>2000){spSyncT=now;KSP.sync().catch(()=>{})} // reancora a posição a cada 2 s
 }
 // letra: lrclib pelo título/artista original, escolhendo a sincronizada de duração mais parecida
 async function spLyrics(song){
